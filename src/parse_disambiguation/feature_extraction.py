@@ -61,33 +61,31 @@ def empty_clitic_feats_from_baseword(stem_feats):
     return stem_feats
     
 
+# In the r13 database some stems contain a clitic: atbtok splits the clitic off,
+# but no feature of the stem names it (e.g. li in li>an~a and likay, mA in
+# HiynamA). Maps the clitic token and the pos of such a stem to the feature
+# that the clitic leaves unset.
+R13_FUSED_CLITIC_FEATS = {
+    ('لِ+', 'conj_sub'): ('prc1', 'li_conj'), # li>an~a, li>ano
+    ('لِ+', 'conj'): ('prc1', 'li_conj'), # likay, likayomA
+    ('بِ+', 'conj'): ('prc1', 'bi_prep'), # biHayovu
+    ('يا+', 'noun'): ('prc1', 'yA_voc'), # yAll~`h
+    ('وا+', 'noun'): ('prc1', 'wA_voc'), # wA>asafAh, wAHarabAh, wAgawovAh
+    ('+ما', 'conj'): ('enc0', 'mA_sub'), # qal~amA, HiynamA, qabolamA, mivolamA, waqotamA
+    ('+ما', 'pron_rel'): ('enc0', 'mA_rel'), # Eam~A
+    ('+اه', 'noun'): ('enc0', 'Ah_voc'), # >asafAh, HarabAh, gawovAh
+}
+
 def r13_fixes(token, stem_feats):
-    # handling edge cases where li comes from variations of wa li>n (i.e. li>nhu, li>nanY)
-    li_feats = {'pos': 'conj_sub', 'prc3': '0', 'prc2': 'wa_conj', 'prc1': '0', 'prc0': 'na', 'enc0': '3ms_pron', 'asp': 'na', 'vox': 'na', 'mod': 'na', 'gen': 'na', 'num': 'na', 'stt': 'na', 'cas': 'na', 'per': 'na', 'rat': 'na'}
-    if {k for k, _ in stem_feats.items() ^ li_feats.items()} == {'enc0'}:
-        stem_feats['prc1'] = 'li_conj'
-    
-    # handling edge cases where li comes from variations of li>n (i.e. li>nhu, li>nanY)
-    li_feats = {'pos': 'conj_sub', 'prc3': '0', 'prc2': '0', 'prc1': '0', 'prc0': 'na', 'enc0': '0', 'asp': 'na', 'vox': 'na', 'mod': 'na', 'gen': 'na', 'num': 'na', 'stt': 'na', 'cas': 'na', 'per': 'na', 'rat': 'na'}
-    if {k for k, _ in stem_feats.items() ^ li_feats.items()} == {'enc0'}:
-        stem_feats['prc1'] = 'li_conj'
-        
-    # handling edge cases where li comes from li>n
-    if token == 'لِ+' and stem_feats == {'pos': 'conj_sub', 'prc3': '0', 'prc2': '0', 'prc1': '0', 'prc0': 'na', 'enc0': '0', 'asp': 'na', 'vox': 'na', 'mod': 'na', 'gen': 'na', 'num': 'na', 'stt': 'na', 'cas': 'na', 'per': 'na', 'rat': 'na'}:
-            stem_feats['prc1'] = 'li_conj'
-    
-    # handling edge cases where li comes from wa li>n
-    if token == 'لِ+' and stem_feats == {'pos': 'conj_sub', 'prc3': '0', 'prc2': 'wa_conj', 'prc1': '0', 'prc0': 'na', 'enc0': '3ms_pron', 'asp': 'na', 'vox': 'na', 'mod': 'na', 'gen': 'na', 'num': 'na', 'stt': 'na', 'cas': 'na', 'per': 'na', 'rat': 'na'}:
-            stem_feats['prc1'] = 'li_conj'
-    
-    # handling edge cases where mA comes from qlmA
-    if token == '+ما' and stem_feats == {'pos': 'conj', 'prc3': '0', 'prc2': '0', 'prc1': '0', 'prc0': 'na', 'enc0': '0', 'asp': 'na', 'vox': 'na', 'mod': 'na', 'gen': 'na', 'num': 'na', 'stt': 'na', 'cas': 'na', 'per': 'na', 'rat': 'n'}:
-            stem_feats['enc0'] = 'mA_sub'
-    
-    # handling an edge case where li comes from likY
-    # added li_conj to clitic_feats.csv
-    if token == 'لِ+' and stem_feats == {'pos': 'conj', 'prc3': '0', 'prc2': '0', 'prc1': '0', 'prc0': 'na', 'enc0': '0', 'asp': 'na', 'vox': 'na', 'mod': 'na', 'gen': 'na', 'num': 'na', 'stt': 'na', 'cas': 'na', 'per': 'na', 'rat': 'na'}:
-        stem_feats['prc1'] = 'li_conj'
+    # the fix depends only on the clitic and the pos of the stem, so that it
+    # also applies when the word has other clitics (wali>an~a, fali>an~ahu, walikay)
+    fused_clitic_feat = R13_FUSED_CLITIC_FEATS.get((token, stem_feats['pos']))
+    if fused_clitic_feat is None:
+        return
+
+    feat, value = fused_clitic_feat
+    if stem_feats[feat] == '0':
+        stem_feats[feat] = value
 
 def add_remaining_features(tokens_df, stem_feats, clitic_feats):
     existing_clitics = ['prc0']
