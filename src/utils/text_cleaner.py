@@ -14,8 +14,8 @@ def clean_mad(lines):
     for line in lines:
         new_line = []
         for word in line:
-            # replacing underscore with mad character
-            if word == 'ـ':
+            # replacing words made only of mad characters with underscore
+            if word != '' and word.strip('ـ') == '':
                 new_line.append('_')
             else:
                 new_line.append(word)
